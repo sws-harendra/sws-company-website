@@ -2,6 +2,15 @@ import { API_URL } from "@/constants";
 
 export const revalidate = 3600;
 
+function escapeXml(unsafe) {
+  return String(unsafe || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
 export default async function sitemap() {
   const baseUrl = "https://startupwebsupport.com";
   const now = new Date();
@@ -55,7 +64,7 @@ export default async function sitemap() {
         blogRoutes = blogs
           .filter((b) => b.slug)
           .map((b) => ({
-            url: `${baseUrl}/${b.slug}`,
+            url: escapeXml(`${baseUrl}/${b.slug.replace(/^\/+/, "")}`),
             lastModified: b.updatedAt ? new Date(b.updatedAt) : now,
             changeFrequency: "weekly",
             priority: 0.8,

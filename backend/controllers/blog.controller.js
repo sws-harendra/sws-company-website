@@ -20,6 +20,29 @@ function formatCanonicalLocation(loc) {
     .join(", ");
 }
 
+function sanitizeSlug(text) {
+  if (!text || typeof text !== "string") return "";
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/&+/g, "-and-")
+    .replace(/[\s_]+/g, "-")
+    .replace(/[^\w-]+/g, "")
+    .replace(/--+/g, "-")
+    .replace(/^-+/, "")
+    .replace(/-+$/, "");
+}
+
+function escapeXml(unsafe) {
+  return String(unsafe || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
 // AI GENERATE BLOG
 exports.generateBlogWithAI = async (req, res) => {
   try {
@@ -62,6 +85,11 @@ exports.createBlog = async (req, res) => {
     const body = { ...req.body };
     if (body.location) {
       body.location = formatCanonicalLocation(body.location);
+    }
+    if (body.slug) {
+      body.slug = sanitizeSlug(body.slug);
+    } else if (body.title) {
+      body.slug = sanitizeSlug(body.title);
     }
     const blog = await Blog.create(body);
     res.status(201).json(blog);
@@ -231,6 +259,9 @@ exports.updateBlog = async (req, res) => {
     if (body.location) {
       body.location = formatCanonicalLocation(body.location);
     }
+    if (body.slug) {
+      body.slug = sanitizeSlug(body.slug);
+    }
 
     await blog.update(body);
     res.json(blog);
@@ -351,7 +382,7 @@ exports.syncSitemap = async (req, res) => {
 
     let xmlUrls = "";
     staticPages.forEach((p) => {
-      xmlUrls += `  <url>\n    <loc>${baseUrl}${p.path}</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>\n`;
+      xmlUrls += `  <url>\n    <loc>${escapeXml(`${baseUrl}${p.path}`)}</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>\n`;
     });
 
     // 3. Unique location category pages
@@ -361,7 +392,7 @@ exports.syncSitemap = async (req, res) => {
         const key = b.location.trim().toLowerCase();
         if (key && !uniqueLocations.has(key)) {
           uniqueLocations.add(key);
-          xmlUrls += `  <url>\n    <loc>${baseUrl}/blog/locations?location=${encodeURIComponent(key)}</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.75</priority>\n  </url>\n`;
+          xmlUrls += `  <url>\n    <loc>${escapeXml(`${baseUrl}/blog/locations?location=${encodeURIComponent(key)}`)}</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.75</priority>\n  </url>\n`;
         }
       }
     });
@@ -370,9 +401,10 @@ exports.syncSitemap = async (req, res) => {
     publishedBlogs.forEach((b) => {
       const slug = b.slug ? b.slug.trim() : "";
       if (!slug) return;
+      const cleanSlug = slug.replace(/^\/+/, "");
       const lastModDate = b.updatedAt || b.published_at || b.createdAt || new Date();
       const lastModIso = new Date(lastModDate).toISOString();
-      xmlUrls += `  <url>\n    <loc>${baseUrl}/${slug}</loc>\n    <lastmod>${lastModIso}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.80</priority>\n  </url>\n`;
+      xmlUrls += `  <url>\n    <loc>${escapeXml(`${baseUrl}/${cleanSlug}`)}</loc>\n    <lastmod>${lastModIso}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.80</priority>\n  </url>\n`;
     });
 
     const fullXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${xmlUrls}</urlset>\n`;

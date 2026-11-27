@@ -63,6 +63,7 @@ function slugify(text) {
     .toString()
     .toLowerCase()
     .trim()
+    .replace(/&+/g, "-and-")
     .replace(/\s+/g, "-")
     .replace(/[^\w\-]+/g, "")
     .replace(/\-\-+/g, "-")
@@ -336,12 +337,14 @@ export default function BlogForm({ selected, blogId, onSave, onCancel }) {
     const targetStatus = forcedStatus || formData.status || "published";
 
     setIsSaving(true);
+    const cleanedSlug = slugify(formData.slug || formData.title);
     const dataToSave = {
       ...formData,
+      slug: cleanedSlug,
       status: targetStatus,
     };
 
-    setFormData((prev) => ({ ...prev, status: targetStatus }));
+    setFormData((prev) => ({ ...prev, slug: cleanedSlug, status: targetStatus }));
 
     try {
       let savedBlog;

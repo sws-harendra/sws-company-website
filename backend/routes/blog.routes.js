@@ -4,6 +4,7 @@ const blogController = require("../controllers/blog.controller");
 
 // AI Generation
 router.post("/generate-ai", blogController.generateBlogWithAI);
+router.get("/generate-ai/:jobId", blogController.getAiBlogGenerationStatus);
 
 // Sitemap Synchronization
 router.post("/sync-sitemap", blogController.syncSitemap);

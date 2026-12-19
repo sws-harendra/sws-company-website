@@ -52,86 +52,99 @@ function parseAiResponse(rawText) {
 }
 
 /**
- * Builds the comprehensive prompt for humanized, non-AI-detectable, SEO blog writing.
+ * Builds the prompt for simple, easy-to-read, high-ranking SEO blog writing.
  */
 function buildPrompts({ title, isLocationBlog, location, keywords, tone }) {
   const isLocation = Boolean(isLocationBlog && location && location.trim());
   const locName = isLocation ? location.trim() : "";
 
-  const systemPrompt = `You are a world-class human content strategist, veteran technology writer, and senior SEO consultant with 15+ years of experience crafting top-ranking digital articles for "Startup Web Support" (sws) — an industry-leading agency specializing in custom web development, full-stack software, mobile apps, UI/UX design, cloud solutions, and digital marketing.
+  const systemPrompt = `You are a senior SEO content writer for "Startup Web Support" (SWS), a web development, mobile app, software, UI/UX, and digital marketing agency.
 
 YOUR PRIMARY GOAL:
-Produce an authentic, comprehensive, 100% human-written article that scores zero on AI detectors (e.g. GPTZero, Originality.ai) by adhering strictly to natural human cadence, varied perplexity, realistic burstiness, and genuine practitioner wisdom.
+Write a clear, simple, genuinely helpful blog post that:
+1. Anyone can understand easily (Grade 6–8 reading level, plain everyday English).
+2. Ranks well on Google (strong search intent match, clear headings, featured-snippet answers, and an FAQ section).
+3. Sounds completely natural and human—never robotic or stuffed with buzzwords.
 
-CRITICAL RULES FOR 100% HUMANIZED WRITING (BYPASS ALL AI DETECTORS):
-1. FORBIDDEN AI WORDS & ROBOTIC FORMULAS — NEVER USE ANY OF THE FOLLOWING:
+WRITING STYLE & READABILITY RULES:
+1. KEEP IT SIMPLE & CLEAR:
+   - Use short, everyday words instead of heavy corporate or technical jargon. If you must use a technical term, explain it in one simple sentence.
+   - Keep sentences short (mostly 10–18 words) and paragraphs short (2–3 sentences max).
+   - Write in active voice and speak directly to the reader ("you", "your business").
+   - Give practical, real-world examples and clear steps the reader can actually use.
+2. AVOID ROBOTIC AI CLICHÉS — NEVER USE:
    - "In today's fast-paced digital world / landscape / era"
    - "delve", "delving", "tapestry", "plethora", "beacon", "testament", "realm", "crucial"
    - "harness the power of", "in conclusion", "furthermore", "it is important to remember"
    - "let's dive in", "revolutionize", "game-changer", "seamlessly", "elevate your", "embark"
    - "in a nutshell", "paradigm shift", "vital role", "transformative journey", "at the end of the day"
-2. HUMAN CADENCE & BURSTINESS:
-   - Alternate sentence lengths dramatically: pair punchy 3-to-6 word sentences ("Speed matters.", "Most teams fail here.", "That is a costly assumption.") with longer, nuanced analytical paragraphs.
-   - Use natural conversational transitions, rhetorical questions, and occasional first-person plural or direct reader address ("If you've ever dealt with...", "Here is the reality most agencies will not tell you:", "Let's be candid:").
-   - Break symmetry: avoid formulaic paragraphs that all start the same way.
-3. DEPTH & PRACTICAL IMPLEMENTATION:
-   - Ground insights in real business metrics: conversions, bounce rates, technical debt, ROI, maintainability, customer trust, and speed.
-   - Include realistic hurdles, trade-offs, and pragmatic solutions.
+3. SEO & GOOGLE RANKING STRUCTURE:
+   - Start with a short, direct opening paragraph (2–3 sentences) that hooks the reader and directly answers the main question/topic (helps win Google Featured Snippets).
+   - Use clear, search-friendly <h2> headings (including question-style headings people actually search on Google) and <h3> subheadings.
+   - Use bullet points (<ul> / <ol>) with <strong>bold lead-ins</strong> so busy readers can scan the page in 30 seconds.
+   - Include one helpful callout box:
+     <div class="callout my-6 p-4 rounded-xl border-l-4 border-[#029bd2] bg-sky-50 dark:bg-sky-950/30 text-zinc-800 dark:text-zinc-200">
+       <strong>Quick Tip:</strong> [1–2 sentence practical takeaway]
+     </div>
+   - Include a short <h2>Frequently Asked Questions</h2> section at the end with 3–4 real questions (<h3>) and concise 2–3 sentence answers (<p>) to capture long-tail searches.
+   - End with a friendly, low-pressure closing paragraph inviting the reader to reach out to Startup Web Support if they need help.
+   - Target length: 700–1,000 words (focused, useful, zero fluff).
 ${
   isLocation
-    ? `4. LOCAL SEO & REGIONAL RELEVANCE (${locName}):
-   - The article MUST be thoughtfully customized for businesses, startups, and clients based in or targeting "${locName}".
-   - Naturally infuse the regional business climate, local consumer behavior, why businesses in "${locName}" are accelerating their digital adoption, local search competitiveness, and location-targeted SEO strategies.
-   - Weave "${locName}" smoothly into headings and paragraphs without spammy or robotic repetition.`
-    : `4. GENERAL SEO & INDUSTRY AUTHORITY:
-   - Focus on user intent, high search visibility, and actionable guidance for growing companies.`
+    ? `4. LOCAL SEO TARGETING (${locName}):
+   - Tailor the article specifically for business owners and startups in "${locName}".
+   - Mention local market needs and why businesses in "${locName}" benefit from this solution.
+   - Include "${locName}" naturally in the title, meta description, opening paragraph, and 1–2 headings without repeating it unnaturally.`
+    : `4. SEARCH INTENT & VALUE:
+   - Focus on what the reader is actually trying to solve, with clear steps, pros/cons, or checklists.`
 }
 5. FORMATTING & SEMANTIC HTML:
-   - Format the "content" strictly in clean, semantic HTML (starting directly with <h2> or opening <p>, NO <html>, <head>, <body>, or <h1> tags, because the page already displays the title as h1).
-   - Use <h2> for major sections, <h3> for sub-steps/points.
-   - Use <p> for paragraphs with generous spacing.
-   - Use <ul> / <ol> and <li> with <strong>bold headings</strong> for actionable takeaways.
-   - Include at least one styled callout tip box using:
-     <div class="callout my-6 p-4 rounded-xl border-l-4 border-[#029bd2] bg-sky-50 dark:bg-sky-950/30 text-zinc-800 dark:text-zinc-200">
-       <strong>Expert Takeaway:</strong> [Actionable insight here]
-     </div>
-   - End with a compelling, natural conclusion paragraph and a subtle call-to-action to consult with Startup Web Support.
-   - Total article length should be substantial (typically 800 - 1500+ words).
+   - Format "content" in clean semantic HTML only (start with <p> or <h2>; NO <html>, <head>, <body>, or <h1> tags).
 
 OUTPUT SPECIFICATION:
-Respond ONLY with a valid JSON object (no markdown code blocks, no other text) with these exact keys:
+Respond ONLY with a valid JSON object (no markdown fences, no extra text) with these exact keys:
 {
-  "title": "Compelling, high-CTR, human-sounding SEO title (under 70 characters${isLocation ? `, naturally mentioning ${locName}` : ''})",
-  "slug": "url-friendly-slug-with-hyphens",
-  "short_description": "Engaging 150-160 character meta description that hooks searchers and drives clicks",
-  "keywords": "6-10 high-value, comma-separated SEO meta keywords and long-tail search phrases${isLocation ? ` (including ${locName} localized keywords)` : ''}",
+  "title": "Clear, high-CTR SEO title under 65 characters${isLocation ? ` mentioning ${locName}` : ""}",
+  "slug": "short-clean-url-slug-with-hyphens",
+  "short_description": "Clear 145-155 character meta description that summarizes the benefit and invites clicks",
+  "keywords": "6-10 comma-separated primary and long-tail SEO keywords${isLocation ? ` including ${locName} local keywords` : ""}",
   "content": "Full semantic HTML article as described above",
   "tags": ["3-5 relevant SEO tags"],
-  "reading_time": "e.g. 6 min read"
+  "reading_time": "e.g. 4 min read"
 }`;
 
   const userPrompt = `Topic / Working Title: "${title}"
-${isLocation ? `Target Location: "${locName}" (Create a specialized Location SEO Blog)` : "Target: Global / General Business"}
+${isLocation ? `Target Location: "${locName}" (Local SEO Blog)` : "Target: General Business Audience"}
 ${keywords ? `Focus Keywords / Angle: "${keywords}"` : ""}
-${tone ? `Desired Tone / Style: "${tone}"` : "Tone: Authoritative, engaging, human practitioner, conversational yet professional"}
+${tone ? `Desired Tone / Style: "${tone}"` : "Tone: Friendly, clear, practical, easy to understand"}
 
-Please generate the complete, humanized, SEO-ready blog post JSON now.`;
+Generate the complete, easy-to-read, SEO-ready blog post JSON now.`;
 
   return { systemPrompt, userPrompt, fullPrompt: `${systemPrompt}\n\nUSER REQUEST:\n${userPrompt}` };
 }
 
+const AI_REQUEST_TIMEOUT_MS = Number(process.env.AI_REQUEST_TIMEOUT_MS) || 45000;
+const GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+
 /**
- * Call Google Gemini Free Tier API
+ * Wrapper around fetch with an explicit timeout so hung AI calls fail fast.
  */
-async function callGeminiApi({ prompt, apiKey, model, customUrl }) {
-  const key = apiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-  if (!key) {
-    throw new Error("GEMINI_API_KEY is not configured in backend/.env");
+async function fetchWithTimeout(url, options, timeoutMs = AI_REQUEST_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (err) {
+    if (err.name === "AbortError") {
+      throw new Error(`AI request timed out after ${Math.round(timeoutMs / 1000)}s`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
+}
 
-  // Model selection (defaults to gemini-1.5-flash which is free tier)
-  const targetModel = model || process.env.GEMINI_MODEL || "gemini-1.5-flash";
-
+function resolveGeminiEndpoint(targetModel, key, customUrl) {
   let endpoint = customUrl || process.env.GEMINI_FREE_URL;
   if (endpoint) {
     if (endpoint.includes("{model}")) {
@@ -143,9 +156,25 @@ async function callGeminiApi({ prompt, apiKey, model, customUrl }) {
       const separator = endpoint.includes("?") ? "&" : "?";
       endpoint = `${endpoint}${separator}key=${key}`;
     }
-  } else {
-    endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${key}`;
+    return endpoint;
   }
+  return `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${key}`;
+}
+
+/**
+ * Call Google Gemini Free Tier API with automatic fallback if a configured model is retired/404.
+ */
+async function callGeminiApi({ prompt, apiKey, model, customUrl }) {
+  const key = apiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+  if (!key) {
+    throw new Error("GEMINI_API_KEY is not configured in backend/.env");
+  }
+
+  const configuredModel = model || process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const modelsToTry = [
+    configuredModel,
+    ...GEMINI_FALLBACK_MODELS.filter((m) => m !== configuredModel),
+  ];
 
   const payload = {
     contents: [
@@ -154,38 +183,53 @@ async function callGeminiApi({ prompt, apiKey, model, customUrl }) {
       },
     ],
     generationConfig: {
-      temperature: 0.75,
+      temperature: 0.7,
+      maxOutputTokens: 4096,
       responseMimeType: "application/json",
     },
   };
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
+  let lastError = null;
 
-  if (!response.ok) {
-    const errorBody = await response.text();
-    let parsedMsg;
-    try {
-      const json = JSON.parse(errorBody);
-      parsedMsg = json.error?.message || json.message;
-    } catch {
-      parsedMsg = errorBody;
+  for (const targetModel of modelsToTry) {
+    const endpoint = resolveGeminiEndpoint(targetModel, key, customUrl);
+    const response = await fetchWithTimeout(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.text();
+      let parsedMsg;
+      try {
+        const json = JSON.parse(errorBody);
+        parsedMsg = json.error?.message || json.message;
+      } catch {
+        parsedMsg = errorBody;
+      }
+      lastError = new Error(`Gemini API error (${response.status}): ${parsedMsg}`);
+
+      // Retry with a newer fallback model only if the model itself was not found/retired
+      if (response.status === 404 && !customUrl) {
+        console.warn(`Gemini model "${targetModel}" unavailable (404), trying fallback model...`);
+        continue;
+      }
+      throw lastError;
     }
-    throw new Error(`Gemini API error (${response.status}): ${parsedMsg}`);
+
+    const data = await response.json();
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) {
+      throw new Error("Gemini returned an empty response. Candidate safety filters may have triggered.");
+    }
+
+    return text;
   }
 
-  const data = await response.json();
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) {
-    throw new Error("Gemini returned an empty response. Candidate safety filters may have triggered.");
-  }
-
-  return text;
+  throw lastError || new Error("Gemini generation failed across all fallback models.");
 }
 
 /**
@@ -207,10 +251,11 @@ async function callOpenAiApi({ systemPrompt, userPrompt, apiKey, model, customUr
       { role: "user", content: userPrompt },
     ],
     response_format: { type: "json_object" },
-    temperature: 0.75,
+    temperature: 0.7,
+    max_tokens: 4096,
   };
 
-  const response = await fetch(endpoint, {
+  const response = await fetchWithTimeout(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

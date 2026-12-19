@@ -1,7 +1,21 @@
+const crypto = require("crypto");
 const db = require("../models");
 const Blog = db.Blog;
 const { Op } = require("sequelize");
 const { generateBlog } = require("../helpers/aiBlogGenerator");
+
+// In-memory store for async AI blog generation jobs (prevents 504 Gateway Time-out behind proxies)
+const aiGenerationJobs = new Map();
+const AI_JOB_TTL_MS = 15 * 60 * 1000;
+
+function cleanupExpiredAiJobs() {
+  const now = Date.now();
+  for (const [id, job] of aiGenerationJobs.entries()) {
+    if (now - job.createdAt > AI_JOB_TTL_MS) {
+      aiGenerationJobs.delete(id);
+    }
+  }
+}
 
 function formatCanonicalLocation(loc) {
   if (!loc || typeof loc !== "string") return "";
@@ -46,7 +60,7 @@ function escapeXml(unsafe) {
 // AI GENERATE BLOG
 exports.generateBlogWithAI = async (req, res) => {
   try {
-    const { title, isLocationBlog, location, keywords, tone, provider } = req.body;
+    const { title, isLocationBlog, location, keywords, tone, provider, async: runAsync } = req.body;
 
     if (!title || !title.trim()) {
       return res.status(400).json({ message: "Please provide a blog title or topic." });
@@ -57,15 +71,50 @@ exports.generateBlogWithAI = async (req, res) => {
     }
 
     const canonicalLocation = location ? formatCanonicalLocation(location) : "";
-
-    const generated = await generateBlog({
+    const params = {
       title: title.trim(),
       isLocationBlog: Boolean(isLocationBlog),
       location: canonicalLocation,
       keywords: keywords ? String(keywords).trim() : "",
       tone: tone ? String(tone).trim() : "",
       provider: provider || "auto",
-    });
+    };
+
+    if (runAsync === true || req.query.async === "true") {
+      cleanupExpiredAiJobs();
+      const jobId = crypto.randomUUID();
+      aiGenerationJobs.set(jobId, {
+        status: "processing",
+        createdAt: Date.now(),
+        data: null,
+        message: null,
+      });
+
+      generateBlog(params)
+        .then((generated) => {
+          const existing = aiGenerationJobs.get(jobId);
+          if (existing) {
+            existing.status = "completed";
+            existing.data = generated;
+          }
+        })
+        .catch((err) => {
+          console.error("Async AI blog generation error:", err);
+          const existing = aiGenerationJobs.get(jobId);
+          if (existing) {
+            existing.status = "failed";
+            existing.message = err.message || "Failed to generate blog with AI. Please check API keys.";
+          }
+        });
+
+      return res.status(202).json({
+        success: true,
+        jobId,
+        status: "processing",
+      });
+    }
+
+    const generated = await generateBlog(params);
 
     res.json({
       success: true,
@@ -77,6 +126,40 @@ exports.generateBlogWithAI = async (req, res) => {
       message: err.message || "Failed to generate blog with AI. Please check API keys.",
     });
   }
+};
+
+// POLL AI GENERATION JOB STATUS
+exports.getAiBlogGenerationStatus = (req, res) => {
+  const { jobId } = req.params;
+  const job = aiGenerationJobs.get(jobId);
+
+  if (!job) {
+    return res.status(404).json({
+      success: false,
+      message: "AI generation job not found or expired. Please try generating again.",
+    });
+  }
+
+  if (job.status === "completed") {
+    return res.json({
+      success: true,
+      status: "completed",
+      data: job.data,
+    });
+  }
+
+  if (job.status === "failed") {
+    return res.status(500).json({
+      success: false,
+      status: "failed",
+      message: job.message,
+    });
+  }
+
+  return res.json({
+    success: true,
+    status: "processing",
+  });
 };
 
 // CREATE

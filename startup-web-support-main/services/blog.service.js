@@ -61,8 +61,39 @@ const blogService = {
   },
 
   generateWithAI: async (payload) => {
-    const res = await axios.post(`${API_URL}/blogs/generate-ai`, payload);
-    return res.data;
+    const startRes = await axios.post(`${API_URL}/blogs/generate-ai`, {
+      ...payload,
+      async: true,
+    });
+
+    // Backwards-compatible fallback if backend returns synchronous payload directly
+    if (startRes.data?.data) {
+      return startRes.data;
+    }
+
+    const jobId = startRes.data?.jobId;
+    if (!jobId) {
+      throw new Error("Failed to start AI blog generation job.");
+    }
+
+    const pollIntervalMs = 2000;
+    const maxWaitMs = 180000;
+    const startedAt = Date.now();
+
+    while (Date.now() - startedAt < maxWaitMs) {
+      await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+      const statusRes = await axios.get(`${API_URL}/blogs/generate-ai/${jobId}`);
+      const job = statusRes.data;
+
+      if (job?.status === "completed") {
+        return job;
+      }
+      if (job?.status === "failed") {
+        throw new Error(job.message || "AI blog generation failed.");
+      }
+    }
+
+    throw new Error("AI blog generation took too long. Please try again.");
   },
 
   syncSitemap: async () => {

@@ -123,7 +123,7 @@ Generate the complete, easy-to-read, SEO-ready blog post JSON now.`;
   return { systemPrompt, userPrompt, fullPrompt: `${systemPrompt}\n\nUSER REQUEST:\n${userPrompt}` };
 }
 
-const AI_REQUEST_TIMEOUT_MS = Number(process.env.AI_REQUEST_TIMEOUT_MS) || 45000;
+const AI_REQUEST_TIMEOUT_MS = Number(process.env.AI_REQUEST_TIMEOUT_MS) || 120000;
 const GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
 
 /**
@@ -192,14 +192,24 @@ async function callGeminiApi({ prompt, apiKey, model, customUrl }) {
   let lastError = null;
 
   for (const targetModel of modelsToTry) {
+    const generationConfig = {
+      ...payload.generationConfig,
+    };
+    // Disable thinking budget on Gemini 2.5 models so blog generation finishes in seconds instead of timing out
+    if (targetModel.startsWith("gemini-2.5")) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
+
     const endpoint = resolveGeminiEndpoint(targetModel, key, customUrl);
+    const startedAt = Date.now();
     const response = await fetchWithTimeout(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, generationConfig }),
     });
+    console.log(`[AI Blog] Gemini (${targetModel}) responded ${response.status} in ${Date.now() - startedAt}ms`);
 
     if (!response.ok) {
       const errorBody = await response.text();

@@ -263,11 +263,19 @@ export default function BlogForm({ selected, blogId, onSave, onCancel }) {
     const toastId = toast.loading("Crafting high-quality, humanized SEO blog content...");
 
     try {
+      const mergedKeywords = Array.from(
+        new Set(
+          [...(formData.keywords || "").split(","), ...(aiKeywords || "").split(",")]
+            .map((k) => k.trim())
+            .filter(Boolean)
+        )
+      ).join(", ");
+
       const res = await blogService.generateWithAI({
         title: formData.title.trim(),
         isLocationBlog: formData.is_location_blog,
         location: formData.location ? formData.location.trim() : "",
-        keywords: aiKeywords.trim() || formData.keywords?.trim() || "",
+        keywords: mergedKeywords,
         provider: aiProvider,
       });
 

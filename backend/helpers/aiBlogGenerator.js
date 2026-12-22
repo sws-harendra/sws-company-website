@@ -51,19 +51,38 @@ function parseAiResponse(rawText) {
   }
 }
 
+function parseKeywordList(keywords) {
+  if (!keywords) return [];
+  const rawList = Array.isArray(keywords) ? keywords : String(keywords).split(",");
+  const seen = new Set();
+  const result = [];
+  for (const item of rawList) {
+    const clean = String(item).trim();
+    if (!clean) continue;
+    const lower = clean.toLowerCase();
+    if (!seen.has(lower)) {
+      seen.add(lower);
+      result.push(clean);
+    }
+  }
+  return result;
+}
+
 /**
  * Builds the prompt for simple, easy-to-read, high-ranking SEO blog writing.
  */
 function buildPrompts({ title, isLocationBlog, location, keywords, tone }) {
   const isLocation = Boolean(isLocationBlog && location && location.trim());
   const locName = isLocation ? location.trim() : "";
+  const userKeywordList = parseKeywordList(keywords);
+  const hasUserKeywords = userKeywordList.length > 0;
 
   const systemPrompt = `You are a senior SEO content writer for "Startup Web Support" (SWS), a web development, mobile app, software, UI/UX, and digital marketing agency.
 
 YOUR PRIMARY GOAL:
 Write a clear, simple, genuinely helpful blog post that:
 1. Anyone can understand easily (Grade 6–8 reading level, plain everyday English).
-2. Ranks well on Google (strong search intent match, clear headings, featured-snippet answers, and an FAQ section).
+2. Ranks well on Google (strong search intent match, natural keyword placement, clear headings, featured-snippet answers, and an FAQ section).
 3. Sounds completely natural and human—never robotic or stuffed with buzzwords.
 
 WRITING STYLE & READABILITY RULES:
@@ -71,7 +90,7 @@ WRITING STYLE & READABILITY RULES:
    - Use short, everyday words instead of heavy corporate or technical jargon. If you must use a technical term, explain it in one simple sentence.
    - Keep sentences short (mostly 10–18 words) and paragraphs short (2–3 sentences max).
    - Write in active voice and speak directly to the reader ("you", "your business").
-   - Give practical, real-world examples and clear steps the reader can actually use.
+   - Give practical, real-world examples, numbers/comparisons where helpful, and clear steps the reader can actually use.
 2. AVOID ROBOTIC AI CLICHÉS — NEVER USE:
    - "In today's fast-paced digital world / landscape / era"
    - "delve", "delving", "tapestry", "plethora", "beacon", "testament", "realm", "crucial"
@@ -79,26 +98,36 @@ WRITING STYLE & READABILITY RULES:
    - "let's dive in", "revolutionize", "game-changer", "seamlessly", "elevate your", "embark"
    - "in a nutshell", "paradigm shift", "vital role", "transformative journey", "at the end of the day"
 3. SEO & GOOGLE RANKING STRUCTURE:
-   - Start with a short, direct opening paragraph (2–3 sentences) that hooks the reader and directly answers the main question/topic (helps win Google Featured Snippets).
+   - Start with a short, direct opening paragraph (2–3 sentences, ~40–55 words) that hooks the reader, includes the main keyword naturally, and directly answers the core question (ideal for Google Featured Snippets).
    - Use clear, search-friendly <h2> headings (including question-style headings people actually search on Google) and <h3> subheadings.
+   - Put the primary keyword in the SEO title, URL slug, meta description, opening paragraph, and at least one <h2> heading.
    - Use bullet points (<ul> / <ol>) with <strong>bold lead-ins</strong> so busy readers can scan the page in 30 seconds.
    - Include one helpful callout box:
      <div class="callout my-6 p-4 rounded-xl border-l-4 border-[#029bd2] bg-sky-50 dark:bg-sky-950/30 text-zinc-800 dark:text-zinc-200">
        <strong>Quick Tip:</strong> [1–2 sentence practical takeaway]
      </div>
-   - Include a short <h2>Frequently Asked Questions</h2> section at the end with 3–4 real questions (<h3>) and concise 2–3 sentence answers (<p>) to capture long-tail searches.
+   - Include a short <h2>Frequently Asked Questions</h2> section at the end with 3–4 real questions (<h3>) and concise 2–3 sentence answers (<p>) to capture "People Also Ask" and long-tail searches.
    - End with a friendly, low-pressure closing paragraph inviting the reader to reach out to Startup Web Support if they need help.
-   - Target length: 700–1,000 words (focused, useful, zero fluff).
+   - Target length: 750–1,050 words (focused, useful, zero fluff).
+${
+  hasUserKeywords
+    ? `4. MANDATORY TARGET KEYWORDS (MUST APPEAR IN BLOG & META):
+   - The user specified these exact SEO keywords/phrases: ${userKeywordList.map((k) => `"${k}"`).join(", ")}.
+   - You MUST naturally include EVERY SINGLE ONE of these keywords inside the blog "content" (body paragraphs, <h2>/<h3> headings, bullet points, or FAQ answers) so the article actually ranks for them.
+   - Do NOT dump them as a comma-separated list in the text—weave each one into natural, readable sentences.
+   - Also preserve ALL of these user keywords inside the returned "keywords" JSON field, and add complementary long-tail keywords if needed.`
+    : ""
+}
 ${
   isLocation
-    ? `4. LOCAL SEO TARGETING (${locName}):
+    ? `${hasUserKeywords ? "5" : "4"}. LOCAL SEO TARGETING (${locName}):
    - Tailor the article specifically for business owners and startups in "${locName}".
    - Mention local market needs and why businesses in "${locName}" benefit from this solution.
    - Include "${locName}" naturally in the title, meta description, opening paragraph, and 1–2 headings without repeating it unnaturally.`
-    : `4. SEARCH INTENT & VALUE:
+    : `${hasUserKeywords ? "5" : "4"}. SEARCH INTENT & VALUE:
    - Focus on what the reader is actually trying to solve, with clear steps, pros/cons, or checklists.`
 }
-5. FORMATTING & SEMANTIC HTML:
+${hasUserKeywords ? "6" : "5"}. FORMATTING & SEMANTIC HTML:
    - Format "content" in clean semantic HTML only (start with <p> or <h2>; NO <html>, <head>, <body>, or <h1> tags).
 
 OUTPUT SPECIFICATION:
@@ -106,8 +135,8 @@ Respond ONLY with a valid JSON object (no markdown fences, no extra text) with t
 {
   "title": "Clear, high-CTR SEO title under 65 characters${isLocation ? ` mentioning ${locName}` : ""}",
   "slug": "short-clean-url-slug-with-hyphens",
-  "short_description": "Clear 145-155 character meta description that summarizes the benefit and invites clicks",
-  "keywords": "6-10 comma-separated primary and long-tail SEO keywords${isLocation ? ` including ${locName} local keywords` : ""}",
+  "short_description": "Clear 145-155 character meta description that includes the main keyword and invites clicks",
+  "keywords": "6-10 comma-separated primary and long-tail SEO keywords${hasUserKeywords ? ` (MUST include: ${userKeywordList.join(", ")})` : ""}${isLocation ? ` including ${locName} local keywords` : ""}",
   "content": "Full semantic HTML article as described above",
   "tags": ["3-5 relevant SEO tags"],
   "reading_time": "e.g. 4 min read"
@@ -115,7 +144,7 @@ Respond ONLY with a valid JSON object (no markdown fences, no extra text) with t
 
   const userPrompt = `Topic / Working Title: "${title}"
 ${isLocation ? `Target Location: "${locName}" (Local SEO Blog)` : "Target: General Business Audience"}
-${keywords ? `Focus Keywords / Angle: "${keywords}"` : ""}
+${hasUserKeywords ? `Mandatory SEO Keywords to Include in Article & Meta: ${userKeywordList.join(", ")}` : ""}
 ${tone ? `Desired Tone / Style: "${tone}"` : "Tone: Friendly, clear, practical, easy to understand"}
 
 Generate the complete, easy-to-read, SEO-ready blog post JSON now.`;
@@ -124,7 +153,7 @@ Generate the complete, easy-to-read, SEO-ready blog post JSON now.`;
 }
 
 const AI_REQUEST_TIMEOUT_MS = Number(process.env.AI_REQUEST_TIMEOUT_MS) || 120000;
-const GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+const GEMINI_FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"];
 
 /**
  * Wrapper around fetch with an explicit timeout so hung AI calls fail fast.
@@ -170,7 +199,7 @@ async function callGeminiApi({ prompt, apiKey, model, customUrl }) {
     throw new Error("GEMINI_API_KEY is not configured in backend/.env");
   }
 
-  const configuredModel = model || process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const configuredModel = model || process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const modelsToTry = [
     configuredModel,
     ...GEMINI_FALLBACK_MODELS.filter((m) => m !== configuredModel),
@@ -191,24 +220,45 @@ async function callGeminiApi({ prompt, apiKey, model, customUrl }) {
 
   let lastError = null;
 
-  for (const targetModel of modelsToTry) {
+  for (let i = 0; i < modelsToTry.length; i++) {
+    const targetModel = modelsToTry[i];
+    const hasMoreFallbacks = !customUrl && i < modelsToTry.length - 1;
+    const attemptTimeoutMs = hasMoreFallbacks
+      ? Math.min(AI_REQUEST_TIMEOUT_MS, 35000)
+      : AI_REQUEST_TIMEOUT_MS;
+
     const generationConfig = {
       ...payload.generationConfig,
     };
-    // Disable thinking budget on Gemini 2.5 models so blog generation finishes in seconds instead of timing out
+    // Disable thinking budget on Gemini 2.5 models so blog generation finishes quickly
     if (targetModel.startsWith("gemini-2.5")) {
       generationConfig.thinkingConfig = { thinkingBudget: 0 };
     }
 
     const endpoint = resolveGeminiEndpoint(targetModel, key, customUrl);
     const startedAt = Date.now();
-    const response = await fetchWithTimeout(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ ...payload, generationConfig }),
-    });
+    let response;
+    try {
+      response = await fetchWithTimeout(
+        endpoint,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ ...payload, generationConfig }),
+        },
+        attemptTimeoutMs
+      );
+    } catch (err) {
+      lastError = err;
+      console.warn(`[AI Blog] Gemini (${targetModel}) failed after ${Date.now() - startedAt}ms: ${err.message}`);
+      if (hasMoreFallbacks) {
+        continue;
+      }
+      throw lastError;
+    }
+
     console.log(`[AI Blog] Gemini (${targetModel}) responded ${response.status} in ${Date.now() - startedAt}ms`);
 
     if (!response.ok) {
@@ -222,9 +272,9 @@ async function callGeminiApi({ prompt, apiKey, model, customUrl }) {
       }
       lastError = new Error(`Gemini API error (${response.status}): ${parsedMsg}`);
 
-      // Retry with a newer fallback model only if the model itself was not found/retired
-      if (response.status === 404 && !customUrl) {
-        console.warn(`Gemini model "${targetModel}" unavailable (404), trying fallback model...`);
+      // Retry with a fallback model on 404 (retired), 429 (rate-limited), or 5xx (upstream overload)
+      if (hasMoreFallbacks && (response.status === 404 || response.status === 429 || response.status >= 500)) {
+        console.warn(`Gemini model "${targetModel}" failed (${response.status}), trying fallback model...`);
         continue;
       }
       throw lastError;
@@ -384,15 +434,14 @@ async function generateBlog({
     finalContent = finalContent.replace(/^```\s*/, "").replace(/\s*```$/, "");
   }
 
-  // Extract and normalize keywords
-  let finalKeywords = "";
-  if (parsed.keywords) {
-    finalKeywords = Array.isArray(parsed.keywords)
-      ? parsed.keywords.map((k) => String(k).trim()).filter(Boolean).join(", ")
-      : String(parsed.keywords).trim();
-  } else if (Array.isArray(parsed.tags) && parsed.tags.length > 0) {
-    finalKeywords = parsed.tags.map((t) => String(t).trim()).filter(Boolean).join(", ");
-  }
+  // Extract and normalize keywords, always preserving user-provided SEO meta keywords
+  const userKeywords = parseKeywordList(keywords);
+  const aiKeywords = parsed.keywords
+    ? parseKeywordList(parsed.keywords)
+    : Array.isArray(parsed.tags)
+      ? parseKeywordList(parsed.tags)
+      : [];
+  const finalKeywords = parseKeywordList([...userKeywords, ...aiKeywords]).join(", ");
 
   return {
     title: finalTitle,

@@ -102,13 +102,14 @@ WRITING STYLE & READABILITY RULES:
    - Use clear, search-friendly <h2> headings (including question-style headings people actually search on Google) and <h3> subheadings.
    - Put the primary keyword in the SEO title, URL slug, meta description, opening paragraph, and at least one <h2> heading.
    - Use bullet points (<ul> / <ol>) with <strong>bold lead-ins</strong> so busy readers can scan the page in 30 seconds.
+   - Include 5–6 detailed <h2> sections (each with 2–3 paragraphs of ~50–70 words plus practical bullet points or real-world examples), a helpful callout box, and a 4-question <h2>Frequently Asked Questions</h2> section.
    - Include one helpful callout box:
      <div class="callout my-6 p-4 rounded-xl border-l-4 border-[#029bd2] bg-sky-50 dark:bg-sky-950/30 text-zinc-800 dark:text-zinc-200">
        <strong>Quick Tip:</strong> [1–2 sentence practical takeaway]
      </div>
-   - Include a short <h2>Frequently Asked Questions</h2> section at the end with 3–4 real questions (<h3>) and concise 2–3 sentence answers (<p>) to capture "People Also Ask" and long-tail searches.
+   - Include a <h2>Frequently Asked Questions</h2> section at the end with 4 real questions (<h3>) and clear 3–4 sentence answers (<p>) to capture "People Also Ask" and long-tail searches.
    - End with a friendly, low-pressure closing paragraph inviting the reader to reach out to Startup Web Support if they need help.
-   - Target length: 750–1,050 words (focused, useful, zero fluff).
+   - STRICT LENGTH REQUIREMENT: Write 1,100–1,400 words (never fewer than 1,000 words) of plain readable text, excluding HTML tags. Give thorough, practical explanations and examples in every section without fluff.
 ${
   hasUserKeywords
     ? `4. MANDATORY TARGET KEYWORDS (MUST APPEAR IN BLOG & META):

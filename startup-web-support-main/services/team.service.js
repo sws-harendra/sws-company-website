@@ -25,6 +25,11 @@ const teamService = {
     const res = await api.delete(`/teams/${id}`);
     return res.data;
   },
+
+  async reorder(orderedIds) {
+    const res = await api.put("/teams/reorder", { orderedIds });
+    return res.data;
+  },
 };
 
 export default teamService;

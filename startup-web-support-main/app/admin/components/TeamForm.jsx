@@ -14,6 +14,7 @@ export default function TeamForm({ selected, onClose, onSuccess }) {
     name: "",
     position: "",
     description: "",
+    display_order: "",
   });
 
   const [preview, setPreview] = useState("");
@@ -21,8 +22,26 @@ export default function TeamForm({ selected, onClose, onSuccess }) {
 
   useEffect(() => {
     if (selected) {
-      setFormData(selected);
+      setFormData({
+        image: selected.image || "",
+        name: selected.name || "",
+        position: selected.position || "",
+        description: selected.description || "",
+        display_order:
+          selected.display_order !== undefined && selected.display_order !== null
+            ? String(selected.display_order)
+            : "",
+      });
       setPreview(selected.image || "");
+    } else {
+      setFormData({
+        image: "",
+        name: "",
+        position: "",
+        description: "",
+        display_order: "",
+      });
+      setPreview("");
     }
   }, [selected]);
 
@@ -52,11 +71,16 @@ export default function TeamForm({ selected, onClose, onSuccess }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      const payload = {
+        ...formData,
+        display_order:
+          formData.display_order === "" ? undefined : Number(formData.display_order),
+      };
       if (selected) {
-        await teamService.update(selected.id, formData);
+        await teamService.update(selected.id, payload);
         toast.success("Team member updated successfully");
       } else {
-        await teamService.create(formData);
+        await teamService.create(payload);
         toast.success("Team member added successfully");
       }
       onSuccess();
@@ -115,6 +139,21 @@ export default function TeamForm({ selected, onClose, onSuccess }) {
           onChange={handleChange}
           rows={3}
         />
+      </div>
+
+      <div>
+        <Label>Display Order</Label>
+        <Input
+          type="number"
+          min={0}
+          name="display_order"
+          value={formData.display_order}
+          onChange={handleChange}
+          placeholder="Auto (added to end)"
+        />
+        <p className="text-xs text-muted-foreground mt-1">
+          Lower numbers appear first on the About Us page.
+        </p>
       </div>
 
       <Button type="submit" className="w-full" disabled={uploading}>
